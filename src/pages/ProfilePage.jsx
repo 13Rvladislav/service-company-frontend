@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -18,54 +19,74 @@ import {
   Select,
   MenuItem,
 } from "@mui/material";
+
 import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
 import SaveIcon from "@mui/icons-material/Save";
+
 import MainLayout from "../components/layout/MainLayout";
+
 import {
   getCurrentProfile,
   updateProfile,
   uploadAvatar,
+  getAvatarUrl,
 } from "../api/userApi";
+
 import {
   getAllCities,
   getStreetsByCity,
   getHousesByStreet,
 } from "../api/addressApi";
+
 function ProfilePage() {
   const fileInput = useRef(null);
+
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
   const [user, setUser] = useState(null);
   const [editMode, setEditMode] = useState(false);
   const [originalUser, setOriginalUser] = useState(null);
-  // Каскадный выбор адреса клиента.
+
   const [cities, setCities] = useState([]);
   const [streets, setStreets] = useState([]);
   const [houses, setHouses] = useState([]);
+
   const [selectedCityId, setSelectedCityId] = useState("");
   const [selectedStreetId, setSelectedStreetId] = useState("");
   const [selectedHouseId, setSelectedHouseId] = useState("");
+
   useEffect(() => {
     load();
   }, []);
+
   const load = async () => {
     setLoading(true);
     setPageError("");
+
     try {
       const profile = await getCurrentProfile();
+
       setUser(profile);
       setOriginalUser(profile);
+
       const cityList = await getAllCities();
+
       setCities(Array.isArray(cityList) ? cityList : []);
-      // Восстанавливаем адрес клиента.
+
       if (profile.cityId) {
         setSelectedCityId(profile.cityId);
+
         const streetList = await getStreetsByCity(profile.cityId);
+
         setStreets(Array.isArray(streetList) ? streetList : []);
+
         if (profile.streetId) {
           setSelectedStreetId(profile.streetId);
+
           const houseList = await getHousesByStreet(profile.streetId);
+
           setHouses(Array.isArray(houseList) ? houseList : []);
+
           if (profile.houseId) {
             setSelectedHouseId(profile.houseId);
           }
@@ -73,6 +94,7 @@ function ProfilePage() {
       }
     } catch (error) {
       console.error("Не удалось загрузить профиль:", error);
+
       setPageError(
         error?.response?.data?.message ||
           "Не удалось загрузить профиль пользователя."
@@ -81,27 +103,33 @@ function ProfilePage() {
       setLoading(false);
     }
   };
+
   const changeField = (field, value) => {
     setUser((previous) => ({
       ...previous,
       [field]: value,
     }));
   };
+
   // ---------- Каскад адреса ----------
+
   const handleCityChange = async (cityId) => {
     setSelectedCityId(cityId);
     setSelectedStreetId("");
     setSelectedHouseId("");
+
     setUser((previous) => ({
       ...previous,
       cityId,
       streetId: null,
       houseId: null,
     }));
+
     try {
       const streetList = cityId
         ? await getStreetsByCity(cityId)
         : [];
+
       setStreets(Array.isArray(streetList) ? streetList : []);
       setHouses([]);
     } catch (error) {
@@ -109,116 +137,142 @@ function ProfilePage() {
       setPageError("Не удалось загрузить улицы выбранного города.");
     }
   };
+
   const handleStreetChange = async (streetId) => {
     setSelectedStreetId(streetId);
     setSelectedHouseId("");
+
     setUser((previous) => ({
       ...previous,
       streetId,
       houseId: null,
     }));
+
     try {
       const houseList = streetId
         ? await getHousesByStreet(streetId)
         : [];
+
       setHouses(Array.isArray(houseList) ? houseList : []);
     } catch (error) {
       console.error("Не удалось загрузить дома:", error);
       setPageError("Не удалось загрузить дома выбранной улицы.");
     }
   };
+
   const handleHouseChange = (houseId) => {
     setSelectedHouseId(houseId);
+
     setUser((previous) => ({
       ...previous,
       houseId,
     }));
   };
+
   // ---------- Фотография ----------
+
   const handleAvatar = async (event) => {
     const file = event.target.files?.[0];
+
     if (!file) {
       return;
     }
+
     const previewUrl = URL.createObjectURL(file);
+
     setUser((previous) => ({
       ...previous,
       avatarPreview: previewUrl,
     }));
+
     try {
       await uploadAvatar(file);
+
       setUser((previous) => ({
         ...previous,
         hasAvatar: true,
       }));
+
       setOriginalUser((previous) => ({
         ...previous,
         hasAvatar: true,
       }));
     } catch (error) {
       console.error("Не удалось загрузить фотографию:", error);
+
       setPageError(
         error?.response?.data?.message ||
           "Не удалось загрузить фотографию."
       );
     } finally {
-      // Позволяем повторно выбрать тот же файл.
       event.target.value = "";
     }
   };
+
   // ---------- Сохранение профиля ----------
+
   const handleSave = async () => {
     setPageError("");
+
     try {
-      // В запросе нет zoneId и zones.
-      // Назначение зон выполняется только на отдельной странице.
       const payload = {
         firstName: user.firstName,
         lastName: user.lastName,
         middleName: user.middleName,
         phone: user.phone,
       };
-      // Адрес изменяется через профиль только для клиента.
+
       if (user.role === "CLIENT") {
         payload.houseId = selectedHouseId || null;
         payload.apartment = user.apartment || "";
       }
+
       const updated = await updateProfile(payload);
-      // Сохраняем зоны из загруженного профиля, даже если ответ
-      // обновления не содержит поле zones.
+
       const merged = {
         ...user,
         ...updated,
         zones: user.zones || [],
       };
+
       setUser(merged);
       setOriginalUser(merged);
       setEditMode(false);
+
       window.alert("Профиль успешно сохранён");
     } catch (error) {
       console.error("Не удалось сохранить профиль:", error);
+
       setPageError(
         error?.response?.data?.message ||
           "Ошибка сохранения профиля."
       );
     }
   };
+
   // ---------- Отмена редактирования ----------
+
   const handleCancel = async () => {
     if (!originalUser) {
       setEditMode(false);
       return;
     }
+
     setUser(originalUser);
+
     setSelectedCityId(originalUser.cityId || "");
     setSelectedStreetId(originalUser.streetId || "");
     setSelectedHouseId(originalUser.houseId || "");
+
     try {
       if (originalUser.cityId) {
         const streetList = await getStreetsByCity(originalUser.cityId);
+
         setStreets(Array.isArray(streetList) ? streetList : []);
+
         if (originalUser.streetId) {
           const houseList = await getHousesByStreet(originalUser.streetId);
+
           setHouses(Array.isArray(houseList) ? houseList : []);
         } else {
           setHouses([]);
@@ -230,9 +284,11 @@ function ProfilePage() {
     } catch (error) {
       console.error("Не удалось восстановить адрес:", error);
     }
+
     setPageError("");
     setEditMode(false);
   };
+
   if (loading) {
     return (
       <Box
@@ -247,6 +303,7 @@ function ProfilePage() {
       </Box>
     );
   }
+
   if (!user) {
     return (
       <MainLayout user={user}>
@@ -256,22 +313,27 @@ function ProfilePage() {
       </MainLayout>
     );
   }
+
   const roleLabels = {
     CLIENT: "Клиент",
     ENGINEER: "Мастер",
     DISPATCHER: "Диспетчер",
     ADMIN: "Администратор",
   };
+
   const roleLabel = roleLabels[user.role] || user.role || "Не указана";
+
   return (
     <MainLayout user={user}>
       <Box sx={{ width: "100%" }}>
         <Typography variant="h4" fontWeight={700} gutterBottom>
           Профиль
         </Typography>
+
         <Typography color="text.secondary" sx={{ mb: 3 }}>
           Управление личными данными пользователя
         </Typography>
+
         {pageError && (
           <Alert
             severity="error"
@@ -281,6 +343,7 @@ function ProfilePage() {
             {pageError}
           </Alert>
         )}
+
         <Grid container spacing={3}>
           {/* Левая карточка профиля */}
           <Grid size={{ xs: 12, md: 3 }}>
@@ -300,14 +363,13 @@ function ProfilePage() {
                     "linear-gradient(135deg,#2563EB 0%,#1D4ED8 100%)",
                 }}
               />
+
               <CardContent sx={{ mt: -7 }}>
                 <Stack alignItems="center" spacing={2}>
                   <Avatar
                     src={
                       user.avatarPreview ||
-                      (user.hasAvatar
-                        ? "http://localhost:8082/api/profile/me/avatar"
-                        : "")
+                      (user.hasAvatar ? getAvatarUrl() : "")
                     }
                     sx={{
                       width: 130,
@@ -320,20 +382,25 @@ function ProfilePage() {
                   >
                     {user.firstName?.charAt(0)}
                   </Avatar>
+
                   <Box textAlign="center">
                     <Typography variant="h6" fontWeight={700}>
                       {user.lastName} {user.firstName}
                     </Typography>
+
                     <Typography variant="body2" color="text.secondary">
                       {user.middleName}
                     </Typography>
                   </Box>
+
                   <Chip
                     label={roleLabel}
                     color="primary"
                     sx={{ fontWeight: 700 }}
                   />
+
                   <Divider sx={{ width: "100%" }} />
+
                   <Box sx={{ width: "100%" }}>
                     <Stack spacing={1.5}>
                       <Box>
@@ -344,6 +411,7 @@ function ProfilePage() {
                           {user.lastName || "—"}
                         </Typography>
                       </Box>
+
                       <Box>
                         <Typography variant="caption" color="text.secondary">
                           Имя
@@ -352,6 +420,7 @@ function ProfilePage() {
                           {user.firstName || "—"}
                         </Typography>
                       </Box>
+
                       <Box>
                         <Typography variant="caption" color="text.secondary">
                           Отчество
@@ -360,6 +429,7 @@ function ProfilePage() {
                           {user.middleName || "—"}
                         </Typography>
                       </Box>
+
                       <Box>
                         <Typography variant="caption" color="text.secondary">
                           Тип профиля
@@ -370,6 +440,7 @@ function ProfilePage() {
                       </Box>
                     </Stack>
                   </Box>
+
                   <Button
                     fullWidth
                     variant="contained"
@@ -385,6 +456,7 @@ function ProfilePage() {
                   >
                     Сменить фото
                   </Button>
+
                   <input
                     hidden
                     ref={fileInput}
@@ -396,6 +468,7 @@ function ProfilePage() {
               </CardContent>
             </Card>
           </Grid>
+
           {/* Правая часть профиля */}
           <Grid size={{ xs: 12, md: 9 }}>
             <Stack spacing={3}>
@@ -405,7 +478,9 @@ function ProfilePage() {
                   <Typography variant="h6" fontWeight={700}>
                     Персональные данные
                   </Typography>
+
                   <Divider sx={{ my: 2 }} />
+
                   <Grid container spacing={2}>
                     <Grid size={{ xs: 12, sm: 4 }}>
                       <TextField
@@ -418,6 +493,7 @@ function ProfilePage() {
                         }
                       />
                     </Grid>
+
                     <Grid size={{ xs: 12, sm: 4 }}>
                       <TextField
                         fullWidth
@@ -429,6 +505,7 @@ function ProfilePage() {
                         }
                       />
                     </Grid>
+
                     <Grid size={{ xs: 12, sm: 4 }}>
                       <TextField
                         fullWidth
@@ -440,6 +517,7 @@ function ProfilePage() {
                         }
                       />
                     </Grid>
+
                     <Grid size={{ xs: 12, sm: 6 }}>
                       <TextField
                         fullWidth
@@ -451,6 +529,7 @@ function ProfilePage() {
                         }
                       />
                     </Grid>
+
                     <Grid size={{ xs: 12, sm: 6 }}>
                       <TextField
                         fullWidth
@@ -462,6 +541,7 @@ function ProfilePage() {
                   </Grid>
                 </CardContent>
               </Card>
+
               {/* Адрес клиента */}
               {user.role === "CLIENT" && (
                 <Card sx={{ borderRadius: 3 }}>
@@ -469,11 +549,14 @@ function ProfilePage() {
                     <Typography variant="h6" fontWeight={700}>
                       Адрес проживания
                     </Typography>
+
                     <Divider sx={{ my: 2 }} />
+
                     <Grid container spacing={2}>
                       <Grid size={{ xs: 12, sm: 6 }}>
                         <FormControl fullWidth>
                           <InputLabel>Город</InputLabel>
+
                           <Select
                             value={selectedCityId}
                             label="Город"
@@ -490,9 +573,11 @@ function ProfilePage() {
                           </Select>
                         </FormControl>
                       </Grid>
+
                       <Grid size={{ xs: 12, sm: 6 }}>
                         <FormControl fullWidth>
                           <InputLabel>Улица</InputLabel>
+
                           <Select
                             value={selectedStreetId}
                             label="Улица"
@@ -509,9 +594,11 @@ function ProfilePage() {
                           </Select>
                         </FormControl>
                       </Grid>
+
                       <Grid size={{ xs: 12, sm: 6 }}>
                         <FormControl fullWidth>
                           <InputLabel>Дом</InputLabel>
+
                           <Select
                             value={selectedHouseId}
                             label="Дом"
@@ -528,6 +615,7 @@ function ProfilePage() {
                           </Select>
                         </FormControl>
                       </Grid>
+
                       <Grid size={{ xs: 12, sm: 6 }}>
                         <TextField
                           fullWidth
@@ -543,6 +631,7 @@ function ProfilePage() {
                   </CardContent>
                 </Card>
               )}
+
               {/* Рабочая информация мастера */}
               {user.role === "ENGINEER" && (
                 <Card sx={{ borderRadius: 3 }}>
@@ -550,7 +639,9 @@ function ProfilePage() {
                     <Typography variant="h6" fontWeight={700}>
                       Рабочая информация
                     </Typography>
+
                     <Divider sx={{ my: 2 }} />
+
                     <Grid container spacing={2}>
                       <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                         <TextField
@@ -560,6 +651,7 @@ function ProfilePage() {
                           value={user.position || ""}
                         />
                       </Grid>
+
                       <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                         <TextField
                           fullWidth
@@ -568,6 +660,7 @@ function ProfilePage() {
                           value={user.employeeNumber || ""}
                         />
                       </Grid>
+
                       <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                         <TextField
                           fullWidth
@@ -576,6 +669,7 @@ function ProfilePage() {
                           value={user.status || ""}
                         />
                       </Grid>
+
                       <Grid size={{ xs: 12, md: 6 }}>
                         <TextField
                           fullWidth
@@ -583,35 +677,44 @@ function ProfilePage() {
                           label="Специализация"
                           value={
                             Array.isArray(user.specializations) &&
-                            user.specializations.some((specialization) => specialization?.name)
+                            user.specializations.some(
+                              (specialization) => specialization?.name
+                            )
                               ? user.specializations
-                                  .filter((specialization) => specialization?.name)
-                                  .map((specialization) => specialization.name)
+                                  .filter(
+                                    (specialization) => specialization?.name
+                                  )
+                                  .map(
+                                    (specialization) => specialization.name
+                                  )
                                   .join(", ")
-                              : user.specialization || "Специализация не назначена"
+                              : user.specialization ||
+                                "Специализация не назначена"
                           }
                         />
                       </Grid>
+
                       <Grid size={{ xs: 12, md: 6 }}>
                         <TextField
                           fullWidth
                           disabled
                           label="Зоны обслуживания"
                           value={
-                            Array.isArray(user.zones) && user.zones.some((zone) => zone?.name)
+                            Array.isArray(user.zones) &&
+                            user.zones.some((zone) => zone?.name)
                               ? user.zones
                                   .filter((zone) => zone?.name)
                                   .map((zone) => zone.name)
                                   .join(", ")
                               : "Зона не назначена"
                           }
-                         
                         />
                       </Grid>
                     </Grid>
                   </CardContent>
                 </Card>
               )}
+
               {/* Рабочая информация диспетчера */}
               {user.role === "DISPATCHER" && (
                 <Card sx={{ borderRadius: 3 }}>
@@ -619,7 +722,9 @@ function ProfilePage() {
                     <Typography variant="h6" fontWeight={700}>
                       Рабочая информация
                     </Typography>
+
                     <Divider sx={{ my: 2 }} />
+
                     <Grid container spacing={2}>
                       <Grid size={{ xs: 12, sm: 6 }}>
                         <TextField
@@ -629,6 +734,7 @@ function ProfilePage() {
                           value={user.position || ""}
                         />
                       </Grid>
+
                       <Grid size={{ xs: 12, sm: 6 }}>
                         <TextField
                           fullWidth
@@ -637,6 +743,7 @@ function ProfilePage() {
                           value={user.department || ""}
                         />
                       </Grid>
+
                       <Grid size={{ xs: 12, sm: 6 }}>
                         <TextField
                           fullWidth
@@ -645,6 +752,7 @@ function ProfilePage() {
                           value={user.employeeNumber || ""}
                         />
                       </Grid>
+
                       <Grid size={{ xs: 12, sm: 6 }}>
                         <TextField
                           fullWidth
@@ -657,6 +765,7 @@ function ProfilePage() {
                   </CardContent>
                 </Card>
               )}
+
               {/* Рабочая информация администратора */}
               {user.role === "ADMIN" && (
                 <Card sx={{ borderRadius: 3 }}>
@@ -664,7 +773,9 @@ function ProfilePage() {
                     <Typography variant="h6" fontWeight={700}>
                       Рабочая информация
                     </Typography>
+
                     <Divider sx={{ my: 2 }} />
+
                     <Grid container spacing={2}>
                       <Grid size={{ xs: 12, sm: 6 }}>
                         <TextField
@@ -674,6 +785,7 @@ function ProfilePage() {
                           value={user.position || ""}
                         />
                       </Grid>
+
                       <Grid size={{ xs: 12, sm: 6 }}>
                         <TextField
                           fullWidth
@@ -682,6 +794,7 @@ function ProfilePage() {
                           value={user.department || ""}
                         />
                       </Grid>
+
                       <Grid size={{ xs: 12, sm: 6 }}>
                         <TextField
                           fullWidth
@@ -690,6 +803,7 @@ function ProfilePage() {
                           value={user.employeeNumber || ""}
                         />
                       </Grid>
+
                       <Grid size={{ xs: 12, sm: 6 }}>
                         <TextField
                           fullWidth
@@ -702,6 +816,7 @@ function ProfilePage() {
                   </CardContent>
                 </Card>
               )}
+
               {/* Кнопки редактирования */}
               <Box
                 display="flex"
@@ -727,6 +842,7 @@ function ProfilePage() {
                     >
                       Отмена
                     </Button>
+
                     <Button
                       variant="contained"
                       size="large"
@@ -745,4 +861,5 @@ function ProfilePage() {
     </MainLayout>
   );
 }
+
 export default ProfilePage;

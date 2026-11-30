@@ -1,6 +1,11 @@
 import axios from "axios";
+import { AUTH_API_ROOT } from "./apiConfig";
 
-const AUTH_API_URL = "http://localhost:8081/api";
+const AUTH_API_URL = AUTH_API_ROOT;
+
+const apiConfig = {
+    withCredentials: true,
+};
 
 /**
  * Получить пользователей определённой роли.
@@ -9,10 +14,8 @@ export const getUsersByRole = async (role) => {
     const { data } = await axios.get(
         `${AUTH_API_URL}/admin/users`,
         {
-            params: {
-                role,
-            },
-            withCredentials: true,
+            ...apiConfig,
+            params: { role },
         }
     );
 
@@ -25,9 +28,7 @@ export const getUsersByRole = async (role) => {
 export const getUserCard = async (id) => {
     const { data } = await axios.get(
         `${AUTH_API_URL}/admin/users/${id}`,
-        {
-            withCredentials: true,
-        }
+        apiConfig
     );
 
     return data;
@@ -39,18 +40,13 @@ export const getUserCard = async (id) => {
  * enabled = false -> блокировка
  * enabled = true  -> разблокировка
  */
-export const setUserStatus = async (
-    id,
-    enabled
-) => {
+export const setUserStatus = async (id, enabled) => {
     const { data } = await axios.patch(
         `${AUTH_API_URL}/admin/users/${id}/status`,
         null,
         {
-            params: {
-                enabled,
-            },
-            withCredentials: true,
+            ...apiConfig,
+            params: { enabled },
         }
     );
 
@@ -64,9 +60,7 @@ export const createClient = async (payload) => {
     const { data } = await axios.post(
         `${AUTH_API_URL}/auth/register`,
         payload,
-        {
-            withCredentials: true,
-        }
+        apiConfig
     );
 
     return data;
@@ -83,21 +77,19 @@ export const createEmployee = async (payload) => {
     const { data } = await axios.post(
         `${AUTH_API_URL}/admin/employees`,
         payload,
-        {
-            withCredentials: true,
-        }
+        apiConfig
     );
 
     return data;
 };
 
-//Удаление учеток
+/**
+ * Удаление учётной записи.
+ */
 export const deleteUser = async (id) => {
     await axios.delete(
         `${AUTH_API_URL}/admin/users/${id}`,
-        {
-            withCredentials: true,
-        }
+        apiConfig
     );
 };
 
@@ -105,9 +97,7 @@ export const updateUser = async (id, payload) => {
     const { data } = await axios.put(
         `${AUTH_API_URL}/admin/users/${id}`,
         payload,
-        {
-            withCredentials: true,
-        }
+        apiConfig
     );
 
     return data;

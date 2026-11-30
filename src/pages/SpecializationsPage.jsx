@@ -46,11 +46,10 @@ import {
   deleteSpecialization,
   getMasterSpecializations,
   assignMasterSpecializations,
+  getMasters,
 } from "../api/specializationApi";
 
-import axios from "axios";
 
-const USER_API_URL = "http://localhost:8082/api";
 
 const emptyForm = {
   name: "",
@@ -167,12 +166,9 @@ export default function SpecializationsPage() {
         // Требуемый контракт endpoint:
         // GET http://localhost:8082/api/masters
         // [{ id, firstName, lastName, middleName, employeeNumber }]
-        const { data } = await axios.get(
-          `${USER_API_URL}/masters`,
-          { withCredentials: true }
-        );
+      const data = await getMasters();
 
-        setMasters(Array.isArray(data) ? data : []);
+setMasters(Array.isArray(data) ? data : []);
       }
     } catch (error) {
       showNotice(getErrorMessage(error), "error");

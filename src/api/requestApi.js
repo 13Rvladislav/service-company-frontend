@@ -1,8 +1,6 @@
+import { REQUEST_API_BASE } from "./apiConfig";
 
-const API_URL = (
-    import.meta.env.VITE_REQUEST_API_URL ||
-    "http://localhost:8084/api"
-).replace(/\/+$/, "");
+const API_URL = REQUEST_API_BASE;
 
 async function requestApi(path, options = {}) {
     let response;
@@ -23,6 +21,7 @@ async function requestApi(path, options = {}) {
         const networkError = new Error(
             "Не удалось связаться с сервером. Проверьте подключение."
         );
+
         networkError.isNetworkError = true;
         throw networkError;
     }
@@ -32,6 +31,7 @@ async function requestApi(path, options = {}) {
 
         try {
             const error = await response.json();
+
             message =
                 error.message ||
                 error.detail ||
@@ -43,6 +43,7 @@ async function requestApi(path, options = {}) {
 
         const apiError = new Error(message);
         apiError.status = response.status;
+
         throw apiError;
     }
 
@@ -164,7 +165,6 @@ export function adminCancelRequest(requestId) {
 
 /**
  * Получение заявок текущего мастера.
- * GET /api/requests/master
  */
 export async function getMasterRequests() {
     const result = await requestApi("/requests/master");
@@ -198,7 +198,6 @@ export function rejectMasterRequest(requestId) {
 
 /**
  * Получение отчёта мастера.
- * GET /api/requests/{requestId}/report
  */
 export function getWorkReport(requestId) {
     return requestApi(
@@ -208,7 +207,6 @@ export function getWorkReport(requestId) {
 
 /**
  * Сохранение черновика отчёта.
- * PUT /api/requests/{requestId}/report
  */
 export function saveWorkReportDraft(requestId, data) {
     return requestApi(
@@ -222,8 +220,6 @@ export function saveWorkReportDraft(requestId, data) {
 
 /**
  * Загрузка вложения отчёта.
- * POST /api/requests/{requestId}/report/attachments
- * Multipart-поле: file
  */
 export function uploadWorkReportAttachment(requestId, file) {
     const formData = new FormData();
@@ -240,7 +236,6 @@ export function uploadWorkReportAttachment(requestId, file) {
 
 /**
  * Отправка отчёта.
- * POST /api/requests/{requestId}/report/submit
  */
 export function submitWorkReport(requestId) {
     return requestApi(
@@ -250,15 +245,8 @@ export function submitWorkReport(requestId) {
 }
 
 /**
- * Скачивание вложения с использованием HttpOnly cookie.
- */
-
-/**
  * Скачивание вложения отчёта.
- * GET /api/requests/{requestId}/report/attachments/{attachmentId}
- *
  * Возвращает { blob, filename }.
- * Скачивание выполняет компонент WorkReportViewer.
  */
 export async function downloadWorkReportAttachment(
     requestId,
@@ -279,6 +267,7 @@ export async function downloadWorkReportAttachment(
 
         try {
             const error = await response.json();
+
             message =
                 error.message ||
                 error.detail ||
@@ -290,6 +279,7 @@ export async function downloadWorkReportAttachment(
 
         const apiError = new Error(message);
         apiError.status = response.status;
+
         throw apiError;
     }
 
@@ -331,9 +321,9 @@ export async function downloadWorkReportAttachment(
         filename,
     };
 }
+
 /**
  * Принять выполненные работы клиентом.
- * POST /api/requests/{requestId}/report/accept
  */
 export function acceptWorkReport(requestId) {
     return requestApi(
@@ -344,7 +334,6 @@ export function acceptWorkReport(requestId) {
 
 /**
  * Вернуть работы на доработку.
- * POST /api/requests/{requestId}/report/rework
  */
 export function requestWorkReportRework(requestId, reason) {
     return requestApi(

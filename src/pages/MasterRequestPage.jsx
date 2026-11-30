@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { REQUEST_API } from "../config/api";
 import {
     Alert,
     Box,
@@ -705,7 +706,7 @@ function RequestDetailsDialog({
 }
 
 
-const REPORT_API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8084/api";
+const REPORT_API_BASE = REQUEST_API;
 
 function emptyReport() {
     return {

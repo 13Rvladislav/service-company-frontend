@@ -1,8 +1,6 @@
+import { REQUEST_API_BASE } from "./apiConfig";
 
-const API_URL = (
-    import.meta.env.VITE_REQUEST_API_URL ||
-    `${import.meta.env.VITE_REQUEST_API || "http://localhost:8084"}/api`
-).replace(/\/+$/, "");
+const API_URL = REQUEST_API_BASE;
 
 export async function getAnalytics({
     from,
@@ -36,6 +34,7 @@ export async function getAnalytics({
         const error = new Error(
             "Не удалось связаться с сервером аналитики. Проверь доступность request-service."
         );
+
         error.isNetworkError = true;
         throw error;
     }

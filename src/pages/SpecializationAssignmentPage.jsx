@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
+
 
 import {
   Alert,
@@ -38,12 +38,10 @@ import {
   getSpecializations,
   getMasterSpecializations,
   assignMasterSpecializations,
+  getMasters,
 } from "../api/specializationApi";
 
-const API = axios.create({
-  baseURL: "http://localhost:8082",
-  withCredentials: true,
-});
+
 
 function getErrorMessage(error) {
   return (
@@ -151,7 +149,7 @@ export default function SpecializationAssignmentPage() {
 
       const [mastersResult, specializationsResult] =
         await Promise.allSettled([
-          API.get("/api/masters"),
+        getMasters().then((data) => ({ data })),
           getSpecializations(),
         ]);
 

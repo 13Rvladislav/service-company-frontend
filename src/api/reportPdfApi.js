@@ -1,10 +1,15 @@
-const API_URL = (import.meta.env.VITE_REQUEST_API_URL || "http://localhost:8084/api")
-    .replace(/\/$/, "");
+import { REQUEST_API_BASE } from "./apiConfig";
+
+const API_URL = REQUEST_API_BASE;
 
 function getFilename(contentDisposition, fallback) {
-    if (!contentDisposition) return fallback;
+    if (!contentDisposition) {
+        return fallback;
+    }
 
-    const encoded = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+    const encoded = contentDisposition.match(
+        /filename\*=UTF-8''([^;]+)/i
+    );
 
     if (encoded?.[1]) {
         try {
@@ -14,7 +19,10 @@ function getFilename(contentDisposition, fallback) {
         }
     }
 
-    const plain = contentDisposition.match(/filename="?([^";]+)"?/i);
+    const plain = contentDisposition.match(
+        /filename="?([^";]+)"?/i
+    );
+
     return plain?.[1] || fallback;
 }
 
@@ -42,14 +50,19 @@ export async function downloadWorkReportPdf(requestId) {
 
         const error = new Error(message);
         error.status = response.status;
+
         throw error;
     }
 
     const blob = await response.blob();
+
     const filename = getFilename(
         response.headers.get("Content-Disposition"),
         `request-report-${requestId}.pdf`
     );
 
-    return { blob, filename };
+    return {
+        blob,
+        filename,
+    };
 }

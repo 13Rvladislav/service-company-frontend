@@ -30,7 +30,7 @@ import MainLayout from "../components/layout/MainLayout";
 import { getCurrentProfile } from "../api/userApi";
 import { getAnalytics } from "../api/analyticsApi";
 import { getAllZones } from "../api/zoneApi";
-import { getUsersByRole } from "../api/adminUserApi";
+import { getMasters } from "../api/specializationApi";
 
 const STATUS_META = {
     NEW: {
@@ -44,6 +44,10 @@ const STATUS_META = {
     ASSIGNED: {
         label: "Назначены",
         color: "#8b5cf6",
+    },
+    ACCEPTED: {
+        label: "Приняты мастером",
+        color: "#6366f1",
     },
     IN_PROGRESS: {
         label: "В работе",
@@ -102,6 +106,34 @@ function getZoneName(zone) {
     if (!zone) return "Неизвестная зона";
 
     return zone.name || zone.title || "Зона";
+}
+
+function normalizeList(data) {
+    if (Array.isArray(data)) {
+        return data;
+    }
+
+    if (Array.isArray(data?.content)) {
+        return data.content;
+    }
+
+    if (Array.isArray(data?.data)) {
+        return data.data;
+    }
+
+    if (Array.isArray(data?.items)) {
+        return data.items;
+    }
+
+    if (Array.isArray(data?.zones)) {
+        return data.zones;
+    }
+
+    if (Array.isArray(data?.masters)) {
+        return data.masters;
+    }
+
+    return [];
 }
 
 function MetricCard({
@@ -195,7 +227,7 @@ function ChartCard({ title, subtitle, children, sx = {} }) {
 
 function TrendChart({ trend }) {
     const points = useMemo(() => {
-        return (trend || []).map((item) => ({
+        return normalizeList(trend).map((item) => ({
             date: item.date,
             received: Number(item.incoming || 0),
             completed: Number(item.completed || 0),
@@ -354,7 +386,7 @@ function TrendChart({ trend }) {
                 />
 
                 {points.map((point, index) => (
-                    <g key={point.date}>
+                    <g key={point.date || index}>
                         <circle
                             cx={getX(index)}
                             cy={getY(point.received)}
@@ -391,7 +423,7 @@ function TrendChart({ trend }) {
 }
 
 function StatusChart({ statuses }) {
-    const counts = (statuses || []).map((item) => {
+    const counts = normalizeList(statuses).map((item) => {
         const meta = STATUS_META[item.status] || {
             label: item.status,
             color: "#94a3b8",
@@ -542,28 +574,45 @@ function AnalyticsPage() {
         [masters]
     );
 
+    /**
+     * Первичная загрузка справочников.
+     *
+     * ВАЖНО:
+     * Для получения мастеров используется user-service:
+     * GET /api/masters
+     *
+     * Не используем /api/admin/users?role=ENGINEER,
+     * поскольку этот endpoint доступен только ADMIN.
+     */
     const loadInitialData = useCallback(async () => {
         try {
             const [profile, zoneList, masterList] = await Promise.all([
                 getCurrentProfile(),
                 getAllZones(),
-                getUsersByRole("ENGINEER"),
+                getMasters(),
             ]);
 
             setUser(profile);
-            setZones(Array.isArray(zoneList) ? zoneList : []);
-            setMasters(Array.isArray(masterList) ? masterList : []);
+            setZones(normalizeList(zoneList));
+            setMasters(normalizeList(masterList));
         } catch (err) {
-            console.error("Ошибка загрузки справочников аналитики:", err);
+            console.error(
+                "Ошибка загрузки справочников аналитики:",
+                err
+            );
 
             throw new Error(
                 err?.response?.data?.message ||
+                err?.response?.data?.error ||
                 err.message ||
                 "Не удалось загрузить данные страницы."
             );
         }
     }, []);
 
+    /**
+     * Загрузка аналитики с учётом фильтров.
+     */
     const loadAnalytics = useCallback(async () => {
         setLoading(true);
         setError("");
@@ -584,12 +633,21 @@ function AnalyticsPage() {
             setAnalytics(data);
         } catch (err) {
             console.error("Ошибка загрузки аналитики:", err);
-            setError(err.message || "Не удалось загрузить аналитику.");
+
+            setError(
+                err?.response?.data?.message ||
+                err?.response?.data?.error ||
+                err.message ||
+                "Не удалось загрузить аналитику."
+            );
         } finally {
             setLoading(false);
         }
     }, [period, zoneFilter, masterFilter]);
 
+    /**
+     * Инициализация страницы.
+     */
     useEffect(() => {
         let active = true;
 
@@ -616,6 +674,10 @@ function AnalyticsPage() {
         };
     }, [loadInitialData]);
 
+    /**
+     * Аналитика загружается после получения профиля
+     * и первичных справочников.
+     */
     useEffect(() => {
         if (!initialLoading && user) {
             loadAnalytics();
@@ -631,7 +693,7 @@ function AnalyticsPage() {
     const cancelled = Number(summary.cancelled || 0);
 
     const masterStats = useMemo(() => {
-        return (analytics?.masters || []).map((master) => ({
+        return normalizeList(analytics?.masters).map((master) => ({
             ...master,
             name:
                 masterMap.get(String(master.masterId)) ||
@@ -640,7 +702,7 @@ function AnalyticsPage() {
     }, [analytics, masterMap]);
 
     const zoneStats = useMemo(() => {
-        return (analytics?.zones || []).map((zone) => ({
+        return normalizeList(analytics?.zones).map((zone) => ({
             ...zone,
             name:
                 zoneMap.get(String(zone.zoneId)) ||
@@ -648,7 +710,7 @@ function AnalyticsPage() {
         }));
     }, [analytics, zoneMap]);
 
-    const recentRequests = analytics?.recentRequests || [];
+    const recentRequests = normalizeList(analytics?.recentRequests);
 
     const resetFilters = () => {
         setPeriod(30);
@@ -959,12 +1021,20 @@ function AnalyticsPage() {
                                             </Box>
                                         </Typography>
 
-                                        <Typography fontSize={12} color="text.secondary" sx={{ mt: 1 }}>
+                                        <Typography
+                                            fontSize={12}
+                                            color="text.secondary"
+                                            sx={{ mt: 1 }}
+                                        >
                                             Отправлено отчётов:{" "}
                                             {summary.reportSubmitted || 0}
                                         </Typography>
 
-                                        <Typography fontSize={12} color="text.secondary" sx={{ mt: 0.5 }}>
+                                        <Typography
+                                            fontSize={12}
+                                            color="text.secondary"
+                                            sx={{ mt: 0.5 }}
+                                        >
                                             Требуют доработки:{" "}
                                             {summary.revisionRequired || 0}
                                         </Typography>
@@ -1132,7 +1202,11 @@ function AnalyticsPage() {
                                                     >
                                                         <Box
                                                             sx={{
-                                                                width: `${zone.total ? (zone.completed / zone.total) * 100 : 0}%`,
+                                                                width: `${
+                                                                    zone.total
+                                                                        ? (zone.completed / zone.total) * 100
+                                                                        : 0
+                                                                }%`,
                                                                 height: "100%",
                                                                 bgcolor: "#10b981",
                                                                 borderRadius: 5,
@@ -1146,15 +1220,24 @@ function AnalyticsPage() {
                                                         gap={1.5}
                                                         sx={{ mt: 1 }}
                                                     >
-                                                        <Typography fontSize={11} color="text.secondary">
+                                                        <Typography
+                                                            fontSize={11}
+                                                            color="text.secondary"
+                                                        >
                                                             В работе: {zone.inProgress}
                                                         </Typography>
 
-                                                        <Typography fontSize={11} color="text.secondary">
+                                                        <Typography
+                                                            fontSize={11}
+                                                            color="text.secondary"
+                                                        >
                                                             Ожидают: {zone.waitingForAssignment}
                                                         </Typography>
 
-                                                        <Typography fontSize={11} color="text.secondary">
+                                                        <Typography
+                                                            fontSize={11}
+                                                            color="text.secondary"
+                                                        >
                                                             Выполнение: {zone.completionRate}%
                                                         </Typography>
                                                     </Stack>

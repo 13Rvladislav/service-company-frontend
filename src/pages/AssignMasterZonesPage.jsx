@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
 
+import { getMasters } from "../api/specializationApi";
 import {
   Alert,
   Avatar,
@@ -39,10 +39,7 @@ import {
   assignMasterZones,
 } from "../api/zoneApi";
 
-const mastersApi = axios.create({
-  baseURL: "http://localhost:8082",
-  withCredentials: true,
-});
+
 
 function getErrorMessage(error) {
   return (
@@ -152,7 +149,7 @@ export default function AssignMasterZonesPage() {
       }
 
       const [mastersResult, zonesResult] = await Promise.allSettled([
-        mastersApi.get("/api/masters"),
+     getMasters().then((data) => ({ data })),
         getAllZones(),
       ]);
 

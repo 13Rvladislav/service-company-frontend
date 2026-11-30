@@ -9,6 +9,7 @@ import {
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage";
+import ResetPasswordPage from "../pages/ResetPasswordPage";
 
 import DashboardPage from "../pages/DashboardPage";
 import ProfilePage from "../pages/ProfilePage";
@@ -36,10 +37,21 @@ export default function AppRouter() {
             <Routes>
                 {/* Публичные страницы */}
                 <Route path="/" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
+
+                <Route
+                    path="/register"
+                    element={<RegisterPage />}
+                />
+
                 <Route
                     path="/forgot-password"
                     element={<ForgotPasswordPage />}
+                />
+
+                {/* Восстановление пароля по токену из email */}
+                <Route
+                    path="/reset.html"
+                    element={<ResetPasswordPage />}
                 />
 
                 {/* Статистика: только ADMIN и DISPATCHER */}
@@ -62,6 +74,7 @@ export default function AppRouter() {
                         path="/dashboard"
                         element={<DashboardPage />}
                     />
+
                     <Route
                         path="/profile"
                         element={<ProfilePage />}
@@ -84,6 +97,7 @@ export default function AppRouter() {
                         path="/addresses"
                         element={<AddressesPage />}
                     />
+
                     <Route
                         path="/zones"
                         element={<ZonesPage />}
@@ -100,10 +114,12 @@ export default function AppRouter() {
                         path="/equipment/types"
                         element={<EquipmentTypesPage />}
                     />
+
                     <Route
                         path="/equipment"
                         element={<EquipmentPage />}
                     />
+
                     <Route
                         path="/my-equipment"
                         element={<MyEquipmentPage />}
@@ -114,6 +130,7 @@ export default function AppRouter() {
                         path="/specializations"
                         element={<SpecializationsPage />}
                     />
+
                     <Route
                         path="/specializations/assign"
                         element={<SpecializationAssignmentPage />}

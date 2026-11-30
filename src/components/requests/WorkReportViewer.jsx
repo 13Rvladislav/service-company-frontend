@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useState } from "react";
-
+import { REQUEST_API } from "../../config/api";
 import {
     Alert,
     Box,
@@ -84,8 +84,7 @@ function getErrorMessage(error) {
     return error?.message || "Не удалось загрузить отчёт.";
 }
 
-const REPORT_API_BASE =
-    import.meta.env.VITE_API_URL || "http://localhost:8084/api";
+const REPORT_API_BASE = REQUEST_API;
 
 async function postReportDecision(url, body) {
     const response = await fetch(`${REPORT_API_BASE}${url}`, {
